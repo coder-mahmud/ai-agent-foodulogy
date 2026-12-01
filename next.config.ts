@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   },
   cacheComponents: true,
   partialPrefetching: true,
+  serverExternalPackages: ["@vercel/oidc"],
   turbopack: {
     rules: {
       "*.css": {
@@ -15,6 +16,10 @@ const nextConfig: NextConfig = {
       },
     },
   },
+
+  allowedDevOrigins: [
+    "moral-birth-exclude-desperate.trycloudflare.com",
+  ],
 };
 
 export default nextConfig;

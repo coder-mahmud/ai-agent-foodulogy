@@ -1,0 +1,158 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Main WooCommerce order
+model Order {
+  id                 Int      @id @default(autoincrement())
+  wooOrderId         Int      @unique
+  wooCustomerId      Int?
+  orderNumber        String?
+
+  status             String
+  currency           String   @db.VarChar(3)
+
+  total              Decimal  @db.Decimal(18, 4)
+  discountTotal      Decimal  @default(0) @db.Decimal(18, 4)
+  shippingTotal      Decimal  @default(0) @db.Decimal(18, 4)
+  totalTax           Decimal  @default(0) @db.Decimal(18, 4)
+
+  paymentMethod      String?
+  paymentMethodTitle String?
+
+  // Customer location, without storing their full address
+  billingCity        String?
+  billingState       String?
+  billingCountry     String?  @db.VarChar(2)
+
+  shippingCity       String?
+  shippingState      String?
+  shippingCountry    String?  @db.VarChar(2)
+
+  dateCreated        DateTime
+  dateModified       DateTime
+
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+
+  // Relations
+  attribution        OrderAttribution?
+  items              OrderItem[]
+
+  @@index([status])
+  @@index([dateCreated])
+  @@index([wooCustomerId])
+  @@index([billingCountry])
+  @@index([billingCity])
+}
+
+// Marketing and traffic attribution
+model OrderAttribution {
+  id                    Int      @id @default(autoincrement())
+
+  orderId               Int      @unique
+  order                 Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  // Normalized attribution for analytics
+  utmSource             String?
+  utmMedium             String?
+  utmCampaign           String?
+  utmId                 String?
+  utmContent            String?
+  utmTerm               String?
+
+  attributionProvider   String?
+  landingPage           String?
+  referrer              String?
+  deviceType            String?
+
+  // WooCommerce native attribution
+  sourceType            String?
+  nativeUtmSource       String?
+  nativeUtmMedium       String?
+  nativeUtmCampaign     String?
+  nativeUtmId           String?
+  nativeUtmContent      String?
+  nativeUtmTerm         String?
+  nativeReferrer        String?
+  nativeDeviceType      String?
+  nativeUserAgent String?
+
+  sessionEntry          String?
+  sessionStartTime      String?
+  sessionCount          Int?
+  sessionPages          Int?
+
+  // PixelYourSite first-touch attribution
+  pysSource             String?
+  pysLanding            String?
+  pysUtmSource          String?
+  pysUtmMedium          String?
+  pysUtmCampaign        String?
+  pysUtmId              String?
+  pysUtmContent         String?
+  pysUtmTerm            String?
+
+  // PixelYourSite last-touch attribution
+  lastPysSource         String?
+  lastPysLanding        String?
+  lastPysUtmSource      String?
+  lastPysUtmMedium      String?
+  lastPysUtmCampaign    String?
+  lastPysUtmId          String?
+  lastPysUtmContent     String?
+  lastPysUtmTerm        String?
+
+  pysBrowserTime        String?
+
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+
+  @@index([utmSource])
+  @@index([utmMedium])
+  @@index([utmCampaign])
+  @@index([utmId])
+  @@index([attributionProvider])
+
+  @@index([sourceType])
+  @@index([nativeUtmSource])
+  @@index([nativeUtmCampaign])
+
+  @@index([pysUtmSource])
+  @@index([pysUtmCampaign])
+  @@index([pysUtmId])
+
+  @@index([lastPysUtmSource])
+  @@index([lastPysUtmCampaign])
+}
+
+// Products purchased in each order
+model OrderItem {
+  id              Int      @id @default(autoincrement())
+
+  orderId         Int
+  order           Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  wooItemId       Int
+  wooProductId    Int
+  wooVariationId  Int?
+
+  productName     String
+  sku             String?
+
+  quantity        Decimal  @db.Decimal(12, 3)
+  subtotal        Decimal  @db.Decimal(18, 4)
+  total           Decimal  @db.Decimal(18, 4)
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@unique([orderId, wooItemId])
+  @@index([wooProductId])
+  @@index([productName])
+}
